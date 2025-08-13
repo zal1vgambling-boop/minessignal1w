@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Генератор сигналов</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Montserrat', 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a1a, #0d0d0d);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            background: #2a2a2a;
+            border-radius: 14px;
+            padding: 2vw;
+            width: 95%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(120, 120, 120, 0.4);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1.5vw;
+            margin-bottom: 3vw;
+        }
+        
+        .cell {
+            background: #3a3a3a;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1.5/1;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cell.has-content::before {
+            content: '1W';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(150, 150, 150, 0.7);
+            font-weight: 900;
+            font-style: italic;
+            font-size: 5vw;
+            text-shadow: none;
+        }
+        
+        .signal-btn {
+            background: linear-gradient(to bottom, #4da6ff, #0066cc);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 3.5vw 0;
+            font-size: 4vw;
+            font-weight: 900;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 3vw;
+            transition: transform 0.2s;
+        }
+        
+        .signal-btn:active {
+            transform: translateY(2px);
+        }
+        
+        .number-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2vw;
+        }
+        
+        .num-btn {
+            background: #3a3a3a;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 3vw 0;
+            font-size: 4vw;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .num-btn.active {
+            background: #4da6ff;
+            box-shadow: 0 0 10px rgba(77, 166, 255, 0.7);
+        }
+        
+        .star {
+            font-size: 7vw;
+            color: #4da6ff;
+            text-shadow: 0 0 10px rgba(77, 166, 255, 0.8);
+            animation: appear 0.3s ease-out;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @keyframes appear {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .footer-note {
+            color: #909090;
+            font-size: 2.5vw;
+            margin-top: 3vw;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .cell.has-content::before {
+                font-size: 24px;
+            }
+            .signal-btn {
+                font-size: 18px;
+                padding: 16px 0;
+            }
+            .num-btn {
+                font-size: 18px;
+                padding: 14px 0;
+            }
+            .star {
+                font-size: 32px;
+            }
+            .footer-note {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="grid" id="gameGrid"></div>
+        <button class="signal-btn" id="signalButton">ПОЛУЧИТЬ СИГНАЛ</button>
+        <div class="number-buttons">
+            <button class="num-btn" data-stars="2">2</button>
+            <button class="num-btn active" data-stars="3">3</button>
+            <button class="num-btn" data-stars="5">5</button>
+            <button class="num-btn" data-stars="7">7</button>
+        </div>
+    </div>
+    
+    <div class="footer-note">
+        СОЗДАТЕЛЬ СИГНАЛОВ: @AI_1WINSIGNAL_BOT
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        
+        // Развернуть на весь экран
+        tg.expand();
+        
+        // Основной код приложения
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('gameGrid');
+            const signalButton = document.getElementById('signalButton');
+            const numButtons = document.querySelectorAll('.num-btn');
+            
+            let starsCount = 3;
+            let isGenerating = false;
+            
+            // Создание сетки 5x5
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell', 'has-content');
+                grid.appendChild(cell);
+            }
+            
+            // Обработчики кнопок (остаются без изменений)
+            // ...
+            
+            // Добавляем кнопку закрытия для WebApp
+            const closeBtn = document.createElement('button');
+            closeBtn.textContent = 'ЗАКРЫТЬ';
+            closeBtn.style.marginTop = '15px';
+            closeBtn.style.padding = '10px 20px';
+            closeBtn.style.background = '#ff5555';
+            closeBtn.style.color = 'white';
+            closeBtn.style.border = 'none';
+            closeBtn.style.borderRadius = '5px';
+            closeBtn.addEventListener('click', () => tg.close());
+            document.querySelector('.container').appendChild(closeBtn);
+            
+            // Отправка данных в бота при генерации сигнала
+            function generateStars(count) {
+                const cells = document.querySelectorAll('.cell');
+                const starPositions = [];
+                
+                while (starPositions.length < count) {
+                    const pos = Math.floor(Math.random() * 25);
+                    if (!starPositions.includes(pos)) starPositions.push(pos);
+                }
+                
+                cells.forEach((cell, index) => {
+                    if (starPositions.includes(index)) {
+                        const star = document.createElement('div');
+                        star.classList.add('star');
+                        star.innerHTML = '★';
+                        cell.appendChild(star);
+                    }
+                });
+                
+                // Отправляем данные в бота
+                const data = {
+                    stars: count,
+                    positions: starPositions,
+                    time: new Date().toLocaleString()
+                };
+                tg.sendData(JSON.stringify(data));
+            }
+        });
+    </script>
+</body>
+</html>
